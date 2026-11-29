@@ -226,7 +226,7 @@ export class LocalMockBackend implements CloudVaultBackend {
       groups: ['Users'],
       isAdmin: false,
       provider: 'Google',
-      idTokenPreview: 'eyJhbGciOiJSUzI1NiIsImtpZCI6...k9xQ2mZ8pA',
+      idTokenPreview: 'demo-cognito-id-token (local-google-session)',
     };
     this.session = session;
     this.pushLog('/aws/lambda/post-authentication', 'INFO', 'USER_ADDED_TO_DEFAULT_GROUP', {
@@ -251,7 +251,7 @@ export class LocalMockBackend implements CloudVaultBackend {
       groups,
       isAdmin: isAdminEmail,
       provider: 'Cognito',
-      idTokenPreview: 'eyJhbGciOiJSUzI1NiIsImtpZCI6...m7vP4xR1tB',
+      idTokenPreview: 'demo-cognito-id-token (local-email-session)',
     };
     this.session = session;
     this.pushLog('/aws/lambda/post-authentication', 'INFO', 'COGNITO_EMAIL_LOGIN', {
