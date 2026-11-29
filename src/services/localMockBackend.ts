@@ -17,29 +17,39 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+// Placeholder artwork for demo photos. Each composition varies the sun and
+// ridge line so the seeded gallery does not read as one repeated image.
+const ART_COMPOSITIONS = [
+  { sun: { cx: 840, cy: 330, r: 64 }, mirror: false, ridge: 400 },
+  { sun: { cx: 330, cy: 250, r: 46 }, mirror: true, ridge: 470 },
+  { sun: { cx: 600, cy: 440, r: 96 }, mirror: false, ridge: 520 },
+  { sun: { cx: 960, cy: 210, r: 38 }, mirror: true, ridge: 360 },
+];
+
 function makeArtSvgDataUrl(
   title: string,
-  subtitle: string,
-  c1: string,
-  c2: string,
-  accent: string
+  sky: string,
+  horizon: string,
+  sun: string,
+  variant = title.length
 ): string {
-  const safeTitle = escapeXml(title);
-  const safeSubtitle = escapeXml(subtitle);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="540" viewBox="0 0 800 540">
+  const art = ART_COMPOSITIONS[variant % ART_COMPOSITIONS.length];
+  const flip = art.mirror ? ' transform="translate(1200 0) scale(-1 1)"' : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+    <title>${escapeXml(title)}</title>
     <defs>
-      <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="${c1}" />
-        <stop offset="100%" stop-color="${c2}" />
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${sky}" />
+        <stop offset="1" stop-color="${horizon}" />
       </linearGradient>
     </defs>
-    <rect width="800" height="540" fill="url(#bg)" />
-    <circle cx="620" cy="140" r="88" fill="${accent}" opacity="0.28" />
-    <circle cx="620" cy="140" r="46" fill="${accent}" opacity="0.65" />
-    <path d="M0 410 L170 270 L320 365 L510 210 L690 350 L800 285 L800 540 L0 540 Z" fill="#090d16" opacity="0.38" />
-    <path d="M0 455 L210 340 L410 430 L615 315 L800 415 L800 540 L0 540 Z" fill="#090d16" opacity="0.58" />
-    <text x="48" y="458" font-family="Inter, Arial, sans-serif" font-size="30" font-weight="700" fill="#ffffff">${safeTitle}</text>
-    <text x="48" y="492" font-family="Inter, Arial, sans-serif" font-size="16" fill="#d8e3f5">${safeSubtitle}</text>
+    <rect width="1200" height="900" fill="url(#sky)" />
+    <circle cx="${art.sun.cx}" cy="${art.sun.cy}" r="${art.sun.r}" fill="${sun}" opacity="0.92" />
+    <g${flip}>
+      <path d="M0 640 L170 500 L320 590 L520 ${art.ridge} L720 560 L880 470 L1040 540 L1200 480 L1200 900 L0 900 Z" fill="#0b0d12" opacity="0.32" />
+      <path d="M0 730 L230 610 L450 700 L690 580 L930 690 L1200 610 L1200 900 L0 900 Z" fill="#0b0d12" opacity="0.58" />
+      <path d="M0 820 L280 760 L560 810 L860 750 L1200 800 L1200 900 L0 900 Z" fill="#0b0d12" opacity="0.8" />
+    </g>
   </svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
@@ -50,13 +60,7 @@ const SEED_PHOTOS: PhotoItem[] = [
     title: 'Hunza Valley Dusk',
     description: 'Golden hour over snow-capped Karakoram peaks captured during autumn twilight.',
     s3Key: 'photos/seed/hunza-valley-dusk.svg',
-    imageUrl: makeArtSvgDataUrl(
-      'Hunza Valley Dusk',
-      'Karakoram Range · 2,438m',
-      '#1d3557',
-      '#457b9d',
-      '#f4a261'
-    ),
+    imageUrl: makeArtSvgDataUrl('Hunza Valley Dusk', '#1d3557', '#457b9d', '#f4a261', 0),
     category: 'Landscape',
     tags: ['hunza', 'mountains', 'landscape', 'cloudvault'],
     fileSize: 412800,
@@ -71,13 +75,7 @@ const SEED_PHOTOS: PhotoItem[] = [
     title: 'Badshahi Courtyard Geometry',
     description: 'Warm sandstone arches and crisp architectural symmetry in Old Lahore.',
     s3Key: 'photos/seed/badshahi-courtyard.svg',
-    imageUrl: makeArtSvgDataUrl(
-      'Badshahi Geometry',
-      'Lahore Heritage · Architecture',
-      '#5f0f40',
-      '#9a031e',
-      '#fb8b24'
-    ),
+    imageUrl: makeArtSvgDataUrl('Badshahi Geometry', '#5f0f40', '#9a031e', '#fb8b24', 2),
     category: 'Architecture',
     tags: ['lahore', 'architecture', 'sandstone', 'cloudvault'],
     fileSize: 528400,
@@ -92,13 +90,7 @@ const SEED_PHOTOS: PhotoItem[] = [
     title: 'Serverless Horizon',
     description: 'Minimalist night-sky study inspired by distributed cloud clusters.',
     s3Key: 'photos/seed/serverless-horizon.svg',
-    imageUrl: makeArtSvgDataUrl(
-      'Serverless Horizon',
-      'Astrophotography · Long Exposure',
-      '#0f172a',
-      '#1e293b',
-      '#38bdf8'
-    ),
+    imageUrl: makeArtSvgDataUrl('Serverless Horizon', '#0f172a', '#1e293b', '#38bdf8', 3),
     category: 'Minimal',
     tags: ['night', 'minimal', 'cloud', 'cloudvault'],
     fileSize: 289100,
@@ -113,13 +105,7 @@ const SEED_PHOTOS: PhotoItem[] = [
     title: 'Margalla Morning Mist',
     description: 'Early trail fog lifting across the foothills after winter rainfall.',
     s3Key: 'photos/seed/margalla-mist.svg',
-    imageUrl: makeArtSvgDataUrl(
-      'Margalla Morning Mist',
-      'Trail 5 · Islamabad',
-      '#134e4a',
-      '#0f766e',
-      '#a7f3d0'
-    ),
+    imageUrl: makeArtSvgDataUrl('Margalla Morning Mist', '#134e4a', '#0f766e', '#a7f3d0', 1),
     category: 'Nature',
     tags: ['nature', 'forest', 'mist', 'cloudvault'],
     fileSize: 365900,
@@ -155,9 +141,7 @@ const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 function readFileAsDataUrl(file: File): Promise<string> {
   if (typeof FileReader === 'undefined') {
-    return Promise.resolve(
-      makeArtSvgDataUrl(file.name, `${file.type} · ${file.size} B`, '#1e3a8a', '#312e81', '#60a5fa')
-    );
+    return Promise.resolve(makeArtSvgDataUrl(file.name, '#1e3a8a', '#4c5fa8', '#f2c46d'));
   }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

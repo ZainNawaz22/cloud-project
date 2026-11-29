@@ -1,5 +1,14 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { ImagePlus, Upload, X } from 'lucide-react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type FormEvent,
+} from 'react';
+import { ChevronDown, CircleAlert, ImagePlus, X } from 'lucide-react';
+import { useDialog } from '../hooks/useDialog';
+import { formatBytes } from '../utils/format';
 import type { PhotoUploadPayload } from '../types';
 
 const CATEGORIES = ['Landscape', 'Architecture', 'Nature', 'Portrait', 'Street', 'Minimal'];
@@ -17,7 +26,15 @@ export function UploadModal({ onClose, onUpload }: UploadModalProps) {
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [progress, setProgress] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  const requestClose = () => {
+    if (!submitting) onClose();
+  };
+
+  useDialog(requestClose, closeRef);
 
   useEffect(() => {
     return () => {
@@ -27,22 +44,38 @@ export function UploadModal({ onClose, onUpload }: UploadModalProps) {
     };
   }, [previewUrl]);
 
-  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
-    const selected = e.target.files?.[0];
-    if (!selected) return;
+  function selectFile(selected: File) {
     setError(null);
     setFile(selected);
     if (!title) {
       setTitle(selected.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '));
     }
-    const url = URL.createObjectURL(selected);
-    setPreviewUrl(url);
+    setPreviewUrl(URL.createObjectURL(selected));
   }
+
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const selected = e.target.files?.[0];
+    if (selected) selectFile(selected);
+  }
+
+  const dropHandlers = {
+    onDragOver: (e: DragEvent<HTMLElement>) => {
+      e.preventDefault();
+      setDragging(true);
+    },
+    onDragLeave: () => setDragging(false),
+    onDrop: (e: DragEvent<HTMLElement>) => {
+      e.preventDefault();
+      setDragging(false);
+      const dropped = e.dataTransfer.files?.[0];
+      if (dropped) selectFile(dropped);
+    },
+  };
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!file) {
-      setError('Select an image file first.');
+      setError('Choose an image to upload.');
       return;
     }
     setSubmitting(true);
@@ -61,121 +94,153 @@ export function UploadModal({ onClose, onUpload }: UploadModalProps) {
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Upload photo">
-      <div className="modal-card">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 16,
-          }}
-        >
-          <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ImagePlus size={20} /> Upload to Amazon S3
-          </h3>
+    <div
+      className="scrim"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) requestClose();
+      }}
+    >
+      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="upload-title">
+        <div className="dialog-header">
+          <h2 id="upload-title">Upload photo</h2>
           <button
+            ref={closeRef}
             type="button"
-            className="btn btn-ghost"
-            onClick={onClose}
-            aria-label="Close modal"
+            className="icon-btn"
+            onClick={requestClose}
+            aria-label="Close"
+            disabled={submitting}
           >
-            <X size={16} />
+            <X size={18} />
           </button>
         </div>
 
-        <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: 16 }}>
-          Upload pipeline: REST <code>POST /photos/analyze</code> validation &rarr; Amazon S3
-          <code>photos/*</code> upload &rarr; AppSync GraphQL <code>Photo.create</code>.
-        </p>
+        <form className="dialog-form" onSubmit={(e) => void handleSubmit(e)}>
+          <div className="dialog-body">
+            <div className="field">
+              <span className="field-label" id="upload-file-label">
+                Image
+              </span>
+              <input
+                id="upload-file"
+                type="file"
+                className="file-input visually-hidden"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                aria-labelledby="upload-file-label"
+                onChange={handleFileChange}
+              />
+              {file && previewUrl ? (
+                <div className="file-preview" data-dragging={dragging} {...dropHandlers}>
+                  <img src={previewUrl} alt="" />
+                  <div className="file-preview-text">
+                    <div className="file-preview-name">{file.name}</div>
+                    <div className="file-preview-size">
+                      {formatBytes(file.size)}, {file.type || 'unknown type'}
+                    </div>
+                  </div>
+                  <label htmlFor="upload-file" className="btn btn-quiet btn-sm">
+                    Replace
+                  </label>
+                </div>
+              ) : (
+                <label
+                  htmlFor="upload-file"
+                  className="dropzone"
+                  data-dragging={dragging}
+                  {...dropHandlers}
+                >
+                  <ImagePlus size={24} aria-hidden="true" />
+                  <span>
+                    <strong>Choose an image</strong> or drag it here
+                  </span>
+                  <span className="field-hint">JPEG, PNG, WebP or GIF, up to 10 MB</span>
+                </label>
+              )}
+            </div>
 
-        {error && <div className="alert alert-error">{error}</div>}
-
-        <form onSubmit={(e) => void handleSubmit(e)}>
-          <div className="field">
-            <label htmlFor="upload-file">Image file (JPEG, PNG, WebP, GIF · max 10 MB)</label>
-            <input
-              id="upload-file"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              onChange={handleFileChange}
-              required
-            />
-          </div>
-
-          {previewUrl && (
-            <div style={{ marginBottom: 14 }}>
-              <img
-                src={previewUrl}
-                alt="Selected upload preview"
-                style={{
-                  width: '100%',
-                  maxHeight: 200,
-                  objectFit: 'cover',
-                  borderRadius: 10,
-                  border: '1px solid var(--border)',
-                }}
+            <div className="field">
+              <label htmlFor="upload-title-input">Title</label>
+              <input
+                id="upload-title-input"
+                type="text"
+                className="input"
+                required
+                maxLength={80}
+                placeholder="Sunset over Ravi Bridge"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
               />
             </div>
-          )}
 
-          <div className="field">
-            <label htmlFor="upload-title">Title</label>
-            <input
-              id="upload-title"
-              type="text"
-              required
-              maxLength={80}
-              placeholder="Sunset over Ravi Bridge"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="upload-category">Category</label>
-            <select
-              id="upload-category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field">
-            <label htmlFor="upload-desc">Description</label>
-            <textarea
-              id="upload-desc"
-              rows={3}
-              maxLength={300}
-              placeholder="Short caption or location notes..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-
-          {submitting && (
-            <div style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                Uploading to S3... {progress}%
-              </div>
-              <div className="progress-bar">
-                <div className="progress-fill" style={{ width: `${progress}%` }} />
+            <div className="field">
+              <label htmlFor="upload-category">Category</label>
+              <div className="select-wrap">
+                <select
+                  id="upload-category"
+                  className="input"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  {CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={16} aria-hidden="true" />
               </div>
             </div>
-          )}
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-            <button type="button" className="btn btn-ghost" onClick={onClose} disabled={submitting}>
+            <div className="field">
+              <label htmlFor="upload-desc">
+                Description <span className="field-optional">(optional)</span>
+              </label>
+              <textarea
+                id="upload-desc"
+                className="input"
+                rows={3}
+                maxLength={300}
+                placeholder="Where it was taken, or anything worth knowing"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+
+            {submitting && (
+              <div className="upload-progress" role="status">
+                <div className="upload-progress-label">
+                  <span>Uploading to S3</span>
+                  <span>{progress}%</span>
+                </div>
+                <div className="progress">
+                  <div style={{ width: `${progress}%` }} />
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <div className="notice notice-error" role="alert">
+                <CircleAlert size={16} aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="dialog-footer">
+            <p className="field-hint">
+              Checked by <code>POST /photos/analyze</code>, stored in S3, then indexed through
+              AppSync.
+            </p>
+            <button
+              type="button"
+              className="btn btn-quiet"
+              onClick={requestClose}
+              disabled={submitting}
+            >
               Cancel
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              <Upload size={16} /> {submitting ? 'Uploading...' : 'Validate & Upload'}
+              {submitting ? 'Uploading…' : 'Upload'}
             </button>
           </div>
         </form>

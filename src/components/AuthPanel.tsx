@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Lock, LogIn, MailCheck, UserPlus } from 'lucide-react';
+import { CircleAlert, Info } from 'lucide-react';
 import type { BackendMode } from '../types';
 
 interface AuthPanelProps {
@@ -13,6 +13,44 @@ interface AuthPanelProps {
   onConfirmSignUp: (email: string, code: string) => Promise<void>;
 }
 
+type AuthView = 'signin' | 'signup' | 'confirm';
+
+const TITLES: Record<AuthView, string> = {
+  signin: 'Sign in',
+  signup: 'Create an account',
+  confirm: 'Confirm your email',
+};
+
+const SUBMIT_LABELS: Record<AuthView, string> = {
+  signin: 'Sign in',
+  signup: 'Create account',
+  confirm: 'Confirm email',
+};
+
+const STACK = [
+  {
+    service: 'Amazon Cognito',
+    detail:
+      'Signs you in with Google or email. Lambda triggers add every new account to the Users group.',
+  },
+  {
+    service: 'API Gateway and Lambda',
+    detail: 'Checks the file type and size, and enforces group permissions on protected routes.',
+  },
+  {
+    service: 'Amazon S3',
+    detail: 'Stores the image under the photos/ prefix with per-user access paths.',
+  },
+  {
+    service: 'AppSync and DynamoDB',
+    detail: 'Save the title, tags, likes and comments through GraphQL.',
+  },
+  {
+    service: 'Amazon CloudWatch',
+    detail: 'Collects logs and metrics from each step, with alarms on errors.',
+  },
+];
+
 export function AuthPanel({
   mode,
   loading,
@@ -23,7 +61,7 @@ export function AuthPanel({
   onEmailSignUp,
   onConfirmSignUp,
 }: AuthPanelProps) {
-  const [view, setView] = useState<'signin' | 'signup' | 'confirm'>('signin');
+  const [view, setView] = useState<AuthView>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -45,90 +83,82 @@ export function AuthPanel({
   }
 
   return (
-    <section className="auth-grid">
-      <div className="hero-card">
-        <h2>Serverless cloud gallery with Cognito, dual APIs, S3 &amp; CloudWatch</h2>
-        <p>
-          Sign in with Google through Amazon Cognito to upload images to S3, query metadata over AWS
-          AppSync GraphQL, invoke Cognito-protected API Gateway REST endpoints, and inspect
-          CloudWatch observability telemetry.
+    <main className="auth">
+      <section className="auth-intro" aria-labelledby="auth-intro-title">
+        <h1 id="auth-intro-title">A shared photo library built on AWS serverless services</h1>
+        <p className="auth-lede">
+          Upload photos, browse the gallery and comment on each other&rsquo;s work. Every request is
+          authenticated by Amazon Cognito and traced in CloudWatch.
         </p>
 
-        <ul className="feature-list">
-          <li className="feature-item">
-            <strong>Google OAuth + Cognito Groups</strong>
-            <span>
-              Post Confirmation &amp; Post Authentication Lambdas auto-assign every new user to
-              <code>Users</code> while preserving <code>Admins</code>.
-            </span>
-          </li>
-          <li className="feature-item">
-            <strong>GraphQL (AppSync) + REST (API GW)</strong>
-            <span>
-              AppSync handles Photo &amp; Comment CRUD; API Gateway + Lambda validates uploads,
-              computes S3 stats, and enforces Admin RBAC.
-            </span>
-          </li>
-          <li className="feature-item">
-            <strong>Amazon S3 Image Storage</strong>
-            <span>
-              Authenticated users upload and view gallery photos using fine-grained Cognito IAM
-              paths with owner and Admin deletion.
-            </span>
-          </li>
-          <li className="feature-item">
-            <strong>CloudWatch &amp; CI Security</strong>
-            <span>
-              IaC CloudWatch dashboard, 3 alarms, EMF metrics, ESLint, Prettier, Gitleaks, CodeQL,
-              and vulnerability scanning in GitHub Actions.
-            </span>
-          </li>
-        </ul>
-      </div>
+        <h2 className="flow-title">How a photo moves through the stack</h2>
+        <ol className="flow">
+          {STACK.map((step) => (
+            <li key={step.service}>
+              <strong>{step.service}</strong>
+              <span>{step.detail}</span>
+            </li>
+          ))}
+        </ol>
 
-      <div className="auth-card">
-        <h3 style={{ marginBottom: 6 }}>
-          {view === 'signin' && 'Sign in to CloudVault'}
-          {view === 'signup' && 'Create a Cognito account'}
-          {view === 'confirm' && 'Confirm your account'}
-        </h3>
-        <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginBottom: 18 }}>
+        <p className="auth-footnote">
+          Every push is checked by ESLint, Prettier, Gitleaks and CodeQL in GitHub Actions.
+        </p>
+      </section>
+
+      <section className="auth-card" aria-labelledby="auth-card-title">
+        <h2 id="auth-card-title">{TITLES[view]}</h2>
+        <p className="lede">
           {mode === 'local'
-            ? 'Running in Local Demo Mode. Google sign-in and email flows simulate Cognito triggers locally.'
-            : 'Connected to your live AWS Cognito User Pool.'}
+            ? 'Local demo. Sign-in and the Cognito Lambda triggers are simulated in your browser.'
+            : 'Uses the CloudVault Amazon Cognito user pool.'}
         </p>
 
-        {error && <div className="alert alert-error">{error}</div>}
-        {info && <div className="alert alert-info">{info}</div>}
+        {error && (
+          <div className="notice notice-error" role="alert">
+            <CircleAlert size={16} aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+        )}
+        {info && (
+          <div className="notice notice-info" role="status">
+            <Info size={16} aria-hidden="true" />
+            <span>{info}</span>
+          </div>
+        )}
 
-        <button
-          type="button"
-          className="btn btn-google"
-          disabled={loading}
-          onClick={() => void onGoogleSignIn()}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="#4285F4"
-              d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A11.99 11.99 0 0 0 12 24z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.29 14.29A7.2 7.2 0 0 1 4.91 12c0-.79.14-1.56.38-2.29v-3.1H1.29A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l4-3.1z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A11.99 11.99 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z"
-            />
-          </svg>
-          Continue with Google (Amazon Cognito)
-        </button>
+        {view !== 'confirm' && (
+          <>
+            <button
+              type="button"
+              className="btn btn-google"
+              disabled={loading}
+              onClick={() => void onGoogleSignIn()}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A11.99 11.99 0 0 0 12 24z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.29 14.29A7.2 7.2 0 0 1 4.91 12c0-.79.14-1.56.38-2.29v-3.1H1.29A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l4-3.1z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A11.99 11.99 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z"
+                />
+              </svg>
+              Continue with Google
+            </button>
 
-        <div className="divider">or continue with Cognito Email</div>
+            <div className="or">or use your email</div>
+          </>
+        )}
 
         <form onSubmit={(e) => void handleSubmit(e)}>
           {view === 'signup' && (
@@ -137,8 +167,9 @@ export function AuthPanel({
               <input
                 id="auth-name"
                 type="text"
+                className="input"
                 required
-                placeholder="Zain Ahmad"
+                autoComplete="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
@@ -146,12 +177,14 @@ export function AuthPanel({
           )}
 
           <div className="field">
-            <label htmlFor="auth-email">Email address</label>
+            <label htmlFor="auth-email">Email</label>
             <input
               id="auth-email"
               type="email"
+              className="input"
               required
-              placeholder="student@nu.edu.pk"
+              autoComplete="email"
+              placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -163,12 +196,19 @@ export function AuthPanel({
               <input
                 id="auth-password"
                 type="password"
+                className="input"
                 required
                 minLength={8}
-                placeholder="Min 8 chars, upper/lower/number/symbol"
+                autoComplete={view === 'signup' ? 'new-password' : 'current-password'}
+                aria-describedby={view === 'signup' ? 'auth-password-hint' : undefined}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+              {view === 'signup' && (
+                <span id="auth-password-hint" className="field-hint">
+                  At least 8 characters, with upper and lower case letters, a number and a symbol.
+                </span>
+              )}
             </div>
           )}
 
@@ -178,78 +218,52 @@ export function AuthPanel({
               <input
                 id="auth-code"
                 type="text"
+                className="input"
                 required
-                placeholder="6-digit code (triggers PostConfirmation Lambda)"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="6-digit code"
+                aria-describedby="auth-code-hint"
                 value={confirmCode}
                 onChange={(e) => setConfirmCode(e.target.value)}
               />
+              <span id="auth-code-hint" className="field-hint">
+                {mode === 'local'
+                  ? 'Any 6 digits work in the local demo.'
+                  : 'Check your inbox for the code from Amazon Cognito.'}
+              </span>
             </div>
           )}
 
-          <button
-            type="submit"
-            className="btn btn-primary"
-            style={{ width: '100%' }}
-            disabled={loading}
-          >
-            {view === 'signin' && (
-              <>
-                <LogIn size={16} /> Sign in
-              </>
-            )}
-            {view === 'signup' && (
-              <>
-                <UserPlus size={16} /> Sign up &amp; trigger Post Confirmation
-              </>
-            )}
-            {view === 'confirm' && (
-              <>
-                <MailCheck size={16} /> Confirm code &amp; assign Users group
-              </>
-            )}
+          <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
+            {SUBMIT_LABELS[view]}
           </button>
         </form>
 
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            marginTop: 16,
-            fontSize: '0.82rem',
-          }}
-        >
-          {view !== 'signup' ? (
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setView('signup')}
-              style={{ padding: '6px 10px', fontSize: '0.78rem' }}
-            >
-              Need an account? Sign up
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setView('signin')}
-              style={{ padding: '6px 10px', fontSize: '0.78rem' }}
-            >
+        <p className="auth-switch">
+          {view === 'signin' && (
+            <>
+              New to CloudVault?{' '}
+              <button type="button" className="link" onClick={() => setView('signup')}>
+                Create an account
+              </button>
+            </>
+          )}
+          {view === 'signup' && (
+            <>
+              Already have an account?{' '}
+              <button type="button" className="link" onClick={() => setView('signin')}>
+                Sign in
+              </button>
+            </>
+          )}
+          {view === 'confirm' && (
+            <button type="button" className="link" onClick={() => setView('signin')}>
               Back to sign in
             </button>
           )}
-
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              color: 'var(--text-muted)',
-            }}
-          >
-            <Lock size={13} /> Protected by Cognito
-          </span>
-        </div>
-      </div>
-    </section>
+        </p>
+      </section>
+    </main>
   );
 }

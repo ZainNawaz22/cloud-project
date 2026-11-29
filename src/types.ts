@@ -1,5 +1,7 @@
 export type BackendMode = 'aws' | 'local';
 
+export type AppView = 'gallery' | 'apis' | 'monitoring';
+
 export interface UserSession {
   sub: string;
   username: string;

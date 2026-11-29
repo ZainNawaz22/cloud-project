@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, Gauge, Image as ImageIcon, Plus } from 'lucide-react';
+import { Plus, RefreshCw, Search } from 'lucide-react';
 import { ApiExplorerPanel } from './components/ApiExplorerPanel';
 import { AuthPanel } from './components/AuthPanel';
 import { CloudWatchPanel } from './components/CloudWatchPanel';
 import { Header } from './components/Header';
+import { PageHeader } from './components/PageHeader';
 import { PhotoCard } from './components/PhotoCard';
 import { PhotoLightbox } from './components/PhotoLightbox';
 import { UploadModal } from './components/UploadModal';
 import { getBackendClient } from './services/backendClient';
-import type { CloudWatchLogEntry, PhotoItem, PhotoUploadPayload, UserSession } from './types';
-
-type ActiveTab = 'gallery' | 'apis' | 'monitoring';
+import type {
+  AppView,
+  CloudWatchLogEntry,
+  PhotoItem,
+  PhotoUploadPayload,
+  UserSession,
+} from './types';
 
 const CATEGORIES = ['All', 'Landscape', 'Architecture', 'Nature', 'Portrait', 'Street', 'Minimal'];
 
@@ -19,12 +24,13 @@ export function App() {
   const [session, setSession] = useState<UserSession | null>(null);
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [logs, setLogs] = useState<CloudWatchLogEntry[]>([]);
-  const [activeTab, setActiveTab] = useState<ActiveTab>('gallery');
+  const [activeTab, setActiveTab] = useState<AppView>('gallery');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [showUpload, setShowUpload] = useState(false);
   const [activePhoto, setActivePhoto] = useState<PhotoItem | null>(null);
   const [loading, setLoading] = useState(true);
+  const [ready, setReady] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authInfo, setAuthInfo] = useState<string | null>(null);
 
@@ -49,7 +55,10 @@ export function App() {
           await loadGallery();
         }
       } finally {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          setReady(true);
+        }
       }
     }
     void init();
@@ -103,8 +112,8 @@ export function App() {
       if (res.nextStep === 'CONFIRM_SIGN_UP') {
         setAuthInfo(
           backend.mode === 'local'
-            ? 'Demo account created. Enter any 6-digit code (e.g. 123456) to simulate Post Confirmation Lambda.'
-            : 'Verification code sent to your email. Confirm to trigger the Post Confirmation Lambda.'
+            ? 'Account created. Enter any 6-digit code, such as 123456, to confirm it.'
+            : 'We sent a verification code to your email.'
         );
         return true;
       }
@@ -122,7 +131,7 @@ export function App() {
     setLoading(true);
     try {
       await backend.confirmEmailSignUp(email, code);
-      setAuthInfo('Account confirmed and assigned to Cognito group "Users". You can sign in now.');
+      setAuthInfo('Email confirmed and account added to the Users group. You can sign in now.');
       refreshLogs();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Confirmation failed.');
@@ -136,7 +145,18 @@ export function App() {
     setSession(null);
     setPhotos([]);
     setActivePhoto(null);
+    setActiveTab('gallery');
     refreshLogs();
+  }
+
+  function handleNavigate(view: AppView) {
+    if (view === 'monitoring') refreshLogs();
+    setActiveTab(view);
+  }
+
+  function clearFilters() {
+    setSelectedCategory('All');
+    setSearchQuery('');
   }
 
   async function handleSwitchDemoGroup(group: 'Users' | 'Admins') {
@@ -185,18 +205,27 @@ export function App() {
     return session.isAdmin || photo.uploaderEmail === session.email;
   };
 
+  const photoCountLabel = `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}`;
+
   return (
     <div className="app-shell">
       <Header
         mode={backend.mode}
         session={session}
+        view={activeTab}
+        photoCount={photos.length}
+        onNavigate={handleNavigate}
         onSignOut={() => void handleSignOut()}
         onSwitchDemoGroup={
           backend.switchDemoGroup ? (group) => void handleSwitchDemoGroup(group) : undefined
         }
       />
 
-      {!session ? (
+      {!ready ? (
+        <main className="boot" aria-busy="true">
+          Loading…
+        </main>
+      ) : !session ? (
         <AuthPanel
           mode={backend.mode}
           loading={loading}
@@ -208,112 +237,115 @@ export function App() {
           onConfirmSignUp={handleConfirmSignUp}
         />
       ) : (
-        <main>
-          <div className="tabs">
-            <div className="tab-group" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'gallery'}
-                className={`tab-btn ${activeTab === 'gallery' ? 'active' : ''}`}
-                onClick={() => setActiveTab('gallery')}
-              >
-                <ImageIcon size={16} /> S3 Photo Gallery ({photos.length})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'apis'}
-                className={`tab-btn ${activeTab === 'apis' ? 'active' : ''}`}
-                onClick={() => setActiveTab('apis')}
-              >
-                <Activity size={16} /> REST &amp; GraphQL APIs
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'monitoring'}
-                className={`tab-btn ${activeTab === 'monitoring' ? 'active' : ''}`}
-                onClick={() => {
-                  refreshLogs();
-                  setActiveTab('monitoring');
-                }}
-              >
-                <Gauge size={16} /> CloudWatch Monitoring
-              </button>
-            </div>
-
-            <button type="button" className="btn btn-primary" onClick={() => setShowUpload(true)}>
-              <Plus size={16} /> Upload Photo
-            </button>
-          </div>
-
+        <main className="page">
           {activeTab === 'gallery' && (
             <>
-              <div className="filter-bar">
-                <div className="category-pills">
+              <PageHeader
+                title="Gallery"
+                description={`${photoCountLabel} in the shared library, stored in Amazon S3.`}
+                actions={
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => setShowUpload(true)}
+                  >
+                    <Plus size={16} aria-hidden="true" /> Upload photo
+                  </button>
+                }
+              />
+
+              <div className="toolbar">
+                <div className="segmented" role="group" aria-label="Filter by category">
                   {CATEGORIES.map((cat) => (
                     <button
                       key={cat}
                       type="button"
-                      className={`pill ${selectedCategory === cat ? 'active' : ''}`}
+                      aria-pressed={selectedCategory === cat}
                       onClick={() => setSelectedCategory(cat)}
                     >
                       {cat}
                     </button>
                   ))}
                 </div>
-                <input
-                  type="search"
-                  className="search-input"
-                  placeholder="Search title, tags, description..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
+                <label className="search">
+                  <span className="visually-hidden">Search photos</span>
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    type="search"
+                    className="input"
+                    placeholder="Search titles, tags and descriptions"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </label>
               </div>
 
-              {filteredPhotos.length === 0 ? (
-                <div className="panel-card" style={{ textAlign: 'center', padding: 48 }}>
-                  <p style={{ color: 'var(--text-muted)', marginBottom: 14 }}>
-                    No photos match your current filter.
-                  </p>
+              {photos.length === 0 ? (
+                <div className="empty">
+                  <h2>No photos yet</h2>
+                  <p>Upload a photo and it will appear here for everyone who signs in.</p>
                   <button
                     type="button"
                     className="btn btn-primary"
                     onClick={() => setShowUpload(true)}
                   >
-                    <Plus size={16} /> Upload your first photo
+                    <Plus size={16} aria-hidden="true" /> Upload photo
+                  </button>
+                </div>
+              ) : filteredPhotos.length === 0 ? (
+                <div className="empty">
+                  <h2>No photos match these filters</h2>
+                  <p>Try another category or a different search term.</p>
+                  <button type="button" className="btn btn-secondary" onClick={clearFilters}>
+                    Clear filters
                   </button>
                 </div>
               ) : (
-                <div className="gallery-grid">
+                <ul className="gallery">
                   {filteredPhotos.map((photo) => (
                     <PhotoCard
                       key={photo.id}
                       photo={photo}
-                      canDelete={canDeletePhoto(photo)}
                       onOpen={setActivePhoto}
                       onLike={(p) => void handleLike(p)}
-                      onDelete={(p) => void handleDelete(p)}
                     />
                   ))}
-                </div>
+                </ul>
               )}
             </>
           )}
 
           {activeTab === 'apis' && (
-            <ApiExplorerPanel
-              session={session}
-              onCallRest={async (method, path, body) => {
-                const res = await backend.callRestApi(method, path, body);
-                refreshLogs();
-                return res;
-              }}
-            />
+            <>
+              <PageHeader
+                title="API console"
+                description="Send requests to the REST API on Amazon API Gateway. Protected routes verify your Cognito ID token and check your group."
+              />
+              <ApiExplorerPanel
+                session={session}
+                onCallRest={async (method, path, body) => {
+                  const res = await backend.callRestApi(method, path, body);
+                  refreshLogs();
+                  return res;
+                }}
+              />
+            </>
           )}
 
-          {activeTab === 'monitoring' && <CloudWatchPanel logs={logs} />}
+          {activeTab === 'monitoring' && (
+            <>
+              <PageHeader
+                title="Monitoring"
+                description="The CloudWatch dashboard, alarms and structured log events from this session."
+                actions={
+                  <button type="button" className="btn btn-secondary" onClick={refreshLogs}>
+                    <RefreshCw size={15} aria-hidden="true" /> Refresh
+                  </button>
+                }
+              />
+              <CloudWatchPanel logs={logs} />
+            </>
+          )}
         </main>
       )}
 

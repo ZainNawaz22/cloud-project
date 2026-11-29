@@ -1,5 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Heart, MessageSquare, Send, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Heart, Trash2, X } from 'lucide-react';
+import { useDialog } from '../hooks/useDialog';
+import { formatBytes, formatDate, initialsOf } from '../utils/format';
 import type { CommentItem, PhotoItem } from '../types';
 
 interface PhotoLightboxProps {
@@ -24,6 +26,11 @@ export function PhotoLightbox({
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [commentText, setCommentText] = useState('');
   const [posting, setPosting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useDialog(onClose, closeRef);
 
   useEffect(() => {
     let mounted = true;
@@ -48,106 +55,169 @@ export function PhotoLightbox({
     }
   }
 
+  async function handleDelete() {
+    setDeleting(true);
+    try {
+      await onDelete(photo);
+      onClose();
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={photo.title}>
-      <div className="modal-card lightbox-card">
-        <div>
-          <img className="lightbox-image" src={photo.imageUrl} alt={photo.title} />
-          <div style={{ marginTop: 12, fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-            S3 Object Key: <code>{photo.s3Key}</code> · {(photo.fileSize / 1024).toFixed(1)} KB
-          </div>
+    <div
+      className="scrim"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title">
+        <div className="viewer-stage">
+          <img src={photo.imageUrl} alt={photo.title} />
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
+        <div className="viewer-panel">
+          <div className="viewer-head">
             <div>
-              <h3>{photo.title}</h3>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                Uploaded by {photo.uploaderName} ({photo.uploaderEmail})
+              <h2 id="viewer-title">{photo.title}</h2>
+              <p>
+                {photo.uploaderName}, {formatDate(photo.createdAt)}
               </p>
             </div>
-            <button type="button" className="btn btn-ghost" onClick={onClose} aria-label="Close">
-              <X size={16} />
+            <button
+              ref={closeRef}
+              type="button"
+              className="icon-btn"
+              onClick={onClose}
+              aria-label="Close"
+            >
+              <X size={18} />
             </button>
           </div>
 
-          {photo.description && (
-            <p style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>{photo.description}</p>
-          )}
+          <div className="viewer-scroll">
+            {photo.description && <p className="viewer-desc">{photo.description}</p>}
 
-          <div className="tag-row">
-            <span className="badge">{photo.category}</span>
-            {photo.tags.map((tag) => (
-              <span key={tag} className="tag-chip">
-                #{tag}
-              </span>
-            ))}
-          </div>
-
-          <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-            <button type="button" className="btn btn-ghost" onClick={() => void onLike(photo)}>
-              <Heart size={15} /> Like ({photo.likesCount})
-            </button>
-            {canDelete && (
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={async () => {
-                  await onDelete(photo);
-                  onClose();
-                }}
-              >
-                <Trash2 size={15} /> Delete
-              </button>
-            )}
-          </div>
-
-          <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, marginTop: 6 }}>
-            <h4 style={{ fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <MessageSquare size={15} /> Comments via AppSync GraphQL ({comments.length})
-            </h4>
-
-            <div className="comment-list">
-              {comments.length === 0 ? (
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  No comments yet. Start the conversation!
-                </p>
+            <div className="viewer-actions">
+              {confirmingDelete ? (
+                <>
+                  <span className="confirm-text">Delete this photo for everyone?</span>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    disabled={deleting}
+                    onClick={() => void handleDelete()}
+                  >
+                    {deleting ? 'Deleting…' : 'Delete'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-quiet btn-sm"
+                    disabled={deleting}
+                    onClick={() => setConfirmingDelete(false)}
+                  >
+                    Cancel
+                  </button>
+                </>
               ) : (
-                comments.map((c) => (
-                  <div key={c.id} className="comment-box">
-                    <div className="comment-meta">
-                      <strong>{c.authorName}</strong> · {new Date(c.createdAt).toLocaleDateString()}
-                    </div>
-                    <div>{c.body}</div>
-                  </div>
-                ))
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => void onLike(photo)}
+                  >
+                    <Heart size={14} aria-hidden="true" /> Like
+                    <span className="count">{photo.likesCount}</span>
+                  </button>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      className="btn btn-danger-quiet btn-sm"
+                      onClick={() => setConfirmingDelete(true)}
+                    >
+                      <Trash2 size={14} aria-hidden="true" /> Delete
+                    </button>
+                  )}
+                </>
               )}
             </div>
 
-            <form
-              onSubmit={(e) => void handleAddComment(e)}
-              style={{ display: 'flex', gap: 8, marginTop: 8 }}
-            >
-              <input
-                type="text"
-                placeholder="Write a comment..."
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                style={{
-                  flex: 1,
-                  padding: '8px 10px',
-                  borderRadius: 8,
-                  border: '1px solid var(--border)',
-                  background: 'var(--bg)',
-                  color: 'var(--text)',
-                  fontSize: '0.84rem',
-                }}
-              />
-              <button type="submit" className="btn btn-primary" disabled={posting}>
-                <Send size={14} />
-              </button>
-            </form>
+            <dl className="details">
+              <dt>Category</dt>
+              <dd>{photo.category}</dd>
+              <dt>Size</dt>
+              <dd>
+                {formatBytes(photo.fileSize)}, {photo.mimeType}
+              </dd>
+              <dt>Uploaded by</dt>
+              <dd>{photo.uploaderEmail}</dd>
+              <dt>S3 key</dt>
+              <dd>
+                <code>{photo.s3Key}</code>
+              </dd>
+              {photo.tags.length > 0 && (
+                <>
+                  <dt>Tags</dt>
+                  <dd className="tag-list">
+                    {photo.tags.map((tag) => (
+                      <span key={tag} className="tag">
+                        {tag}
+                      </span>
+                    ))}
+                  </dd>
+                </>
+              )}
+            </dl>
+
+            <section aria-labelledby="comments-title">
+              <h3 id="comments-title" className="section-title">
+                Comments <span className="count">{comments.length}</span>
+              </h3>
+
+              {comments.length === 0 ? (
+                <p className="comments-empty">No comments yet.</p>
+              ) : (
+                <ul className="comments">
+                  {comments.map((c) => (
+                    <li key={c.id} className="comment">
+                      <span className="avatar avatar-sm" aria-hidden="true">
+                        {initialsOf(c.authorName)}
+                      </span>
+                      <div>
+                        <div className="comment-head">
+                          <strong>{c.authorName}</strong>
+                          <time dateTime={c.createdAt}>{formatDate(c.createdAt)}</time>
+                        </div>
+                        <p className="comment-body">{c.body}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           </div>
+
+          <form className="comment-form" onSubmit={(e) => void handleAddComment(e)}>
+            <label htmlFor="comment-input" className="visually-hidden">
+              Add a comment
+            </label>
+            <input
+              id="comment-input"
+              type="text"
+              className="input"
+              placeholder="Add a comment"
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+            />
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={posting || !commentText.trim()}
+            >
+              Post
+            </button>
+          </form>
         </div>
       </div>
     </div>
