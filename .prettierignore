@@ -1,0 +1,11 @@
+dist/
+node_modules/
+coverage/
+.amplify/
+amplify_outputs.json
+package-lock.json
+*.pdf
+*.png
+*.svg
+*.py
+docs/i221085_FinalProject*.pdf

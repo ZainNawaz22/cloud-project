@@ -1,0 +1,56 @@
+{
+  "name": "cloudvault-serverless-gallery",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CloudVault serverless photo gallery built with AWS Amplify Gen 2, Cognito (Google OAuth + Groups), AppSync GraphQL, API Gateway REST + Lambda, S3, and CloudWatch.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.amplify.json --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "aws-amplify": "^6.15.5",
+    "lucide-react": "^0.544.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@aws-amplify/backend": "^1.16.1",
+    "@aws-amplify/backend-cli": "^1.8.0",
+    "@aws-sdk/client-cognito-identity-provider": "^3.890.0",
+    "@aws-sdk/client-s3": "^3.890.0",
+    "@eslint/js": "^9.35.0",
+    "@types/aws-lambda": "^8.10.152",
+    "@types/node": "^22.18.0",
+    "@types/react": "^19.1.13",
+    "@types/react-dom": "^19.1.9",
+    "@vitejs/plugin-react": "^5.0.3",
+    "aws-cdk": "^2.1029.0",
+    "aws-cdk-lib": "^2.215.0",
+    "constructs": "^10.4.2",
+    "eslint": "^9.35.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.20",
+    "globals": "^16.4.0",
+    "prettier": "^3.6.2",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.44.0",
+    "vite": "^7.1.7",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "handlebars": ">=4.7.10",
+    "immutable": ">=5.2.1"
+  }
+}

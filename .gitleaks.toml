@@ -1,0 +1,18 @@
+title = "CloudVault Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow documentation placeholders and test fixtures"
+paths = [
+  '''package-lock\.json''',
+  '''Final_Project_BCS-9A\.pdf''',
+  '''docs/i221085_FinalProject.*\.pdf''',
+  '''tests/.*\.test\.ts'''
+]
+regexes = [
+  '''YOUR_GOOGLE_CLIENT_ID''',
+  '''YOUR_GOOGLE_CLIENT_SECRET''',
+  '''https://main\.d[a-z0-9]+\.amplifyapp\.com'''
+]

@@ -1,0 +1,7 @@
+{
+  "extends": "./amplify/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["amplify/**/*.ts"]
+}
