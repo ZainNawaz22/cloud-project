@@ -26,7 +26,7 @@ function buildPostAuthEvent(userName: string): PostAuthenticationTriggerEvent {
 }
 
 describe('Post Authentication Cognito Trigger (Google OAuth Federated Users)', () => {
-  it('assigns a first-time Google federated user with no groups into Users', async () => {
+  it('assigns Users to a returning Google user with no groups', async () => {
     const send = vi.fn().mockResolvedValueOnce({ Groups: [] }).mockResolvedValueOnce({});
     const event = buildPostAuthEvent('Google_1085928374');
 

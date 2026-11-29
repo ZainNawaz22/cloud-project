@@ -18,8 +18,8 @@ if (process.env.AMPLIFY_APP_URL) {
  * - Sign in with Google (OAuth 2.0 external IdP via Cognito Hosted UI)
  * - Email + password sign-in fallback
  * - Two Cognito Groups: Admins and Users
- * - Post Confirmation Lambda trigger adds new email users to default `Users` group
- * - Post Authentication Lambda trigger adds first-time Google federated users to `Users`
+ * - Post Confirmation adds new email and Google users to the default `Users` group
+ * - Post Authentication adds `Users` at sign-in when the user has no group memberships
  */
 export const auth = defineAuth({
   loginWith: {

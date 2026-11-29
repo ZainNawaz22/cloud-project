@@ -3,10 +3,9 @@ import type { CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-iden
 import { assignUserToDefaultGroup } from '../group-assignment';
 
 /**
- * Amazon Cognito does not invoke PostConfirmation for federated OAuth providers
- * such as Google Sign-In. This PostAuthentication trigger ensures federated users
- * are automatically placed in the default `Users` group on their first sign-in,
- * while preserving existing memberships (for example, users promoted to `Admins`).
+ * Cognito invokes PostConfirmation when a Google user first signs in and
+ * PostAuthentication on subsequent sign-ins. This trigger assigns `Users` to
+ * accounts without group memberships and preserves existing memberships.
  */
 export async function handlePostAuthentication(
   event: PostAuthenticationTriggerEvent,
