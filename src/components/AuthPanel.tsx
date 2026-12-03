@@ -1,9 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { CircleAlert, Info } from 'lucide-react';
-import type { BackendMode } from '../types';
 
 interface AuthPanelProps {
-  mode: BackendMode;
   loading: boolean;
   error: string | null;
   info: string | null;
@@ -27,32 +25,7 @@ const SUBMIT_LABELS: Record<AuthView, string> = {
   confirm: 'Confirm email',
 };
 
-const STACK = [
-  {
-    service: 'Amazon Cognito',
-    detail:
-      'Signs you in with Google or email. Lambda triggers add every new account to the Users group.',
-  },
-  {
-    service: 'API Gateway and Lambda',
-    detail: 'Checks the file type and size, and enforces group permissions on protected routes.',
-  },
-  {
-    service: 'Amazon S3',
-    detail: 'Stores the image under the photos/ prefix with per-user access paths.',
-  },
-  {
-    service: 'AppSync and DynamoDB',
-    detail: 'Save the title, tags, likes and comments through GraphQL.',
-  },
-  {
-    service: 'Amazon CloudWatch',
-    detail: 'Collects logs and metrics from each step, with alarms on errors.',
-  },
-];
-
 export function AuthPanel({
-  mode,
   loading,
   error,
   info,
@@ -84,35 +57,8 @@ export function AuthPanel({
 
   return (
     <main className="auth">
-      <section className="auth-intro" aria-labelledby="auth-intro-title">
-        <h1 id="auth-intro-title">A shared photo library built on AWS serverless services</h1>
-        <p className="auth-lede">
-          Upload photos, browse the gallery and comment on each other&rsquo;s work. Every request is
-          authenticated by Amazon Cognito and traced in CloudWatch.
-        </p>
-
-        <h2 className="flow-title">How a photo moves through the stack</h2>
-        <ol className="flow">
-          {STACK.map((step) => (
-            <li key={step.service}>
-              <strong>{step.service}</strong>
-              <span>{step.detail}</span>
-            </li>
-          ))}
-        </ol>
-
-        <p className="auth-footnote">
-          Every push is checked by ESLint, Prettier, Gitleaks and CodeQL in GitHub Actions.
-        </p>
-      </section>
-
       <section className="auth-card" aria-labelledby="auth-card-title">
-        <h2 id="auth-card-title">{TITLES[view]}</h2>
-        <p className="lede">
-          {mode === 'local'
-            ? 'Local demo. Sign-in and the Cognito Lambda triggers are simulated in your browser.'
-            : 'Uses the CloudVault Amazon Cognito user pool.'}
-        </p>
+        <h1 id="auth-card-title">{TITLES[view]}</h1>
 
         {error && (
           <div className="notice notice-error" role="alert">
@@ -156,7 +102,7 @@ export function AuthPanel({
               Continue with Google
             </button>
 
-            <div className="or">or use your email</div>
+            <div className="or">or</div>
           </>
         )}
 
@@ -206,7 +152,7 @@ export function AuthPanel({
               />
               {view === 'signup' && (
                 <span id="auth-password-hint" className="field-hint">
-                  At least 8 characters, with upper and lower case letters, a number and a symbol.
+                  8+ chars, upper &amp; lowercase, number, and symbol.
                 </span>
               )}
             </div>
@@ -223,15 +169,9 @@ export function AuthPanel({
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 placeholder="6-digit code"
-                aria-describedby="auth-code-hint"
                 value={confirmCode}
                 onChange={(e) => setConfirmCode(e.target.value)}
               />
-              <span id="auth-code-hint" className="field-hint">
-                {mode === 'local'
-                  ? 'Any 6 digits work in the local demo.'
-                  : 'Check your inbox for the code from Amazon Cognito.'}
-              </span>
             </div>
           )}
 

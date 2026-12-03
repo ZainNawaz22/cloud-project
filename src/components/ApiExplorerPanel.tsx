@@ -16,29 +16,17 @@ type Access = 'public' | 'user' | 'admin';
 interface EndpointDef {
   method: 'GET' | 'POST';
   path: string;
-  description: string;
   access: Access;
   body?: Record<string, unknown>;
 }
 
 const ENDPOINTS: EndpointDef[] = [
-  { method: 'GET', path: '/health', description: 'Service status', access: 'public' },
-  {
-    method: 'GET',
-    path: '/profile',
-    description: 'Your token claims and Cognito groups',
-    access: 'user',
-  },
-  {
-    method: 'GET',
-    path: '/stats',
-    description: 'Storage usage for the photos bucket',
-    access: 'user',
-  },
+  { method: 'GET', path: '/health', access: 'public' },
+  { method: 'GET', path: '/profile', access: 'user' },
+  { method: 'GET', path: '/stats', access: 'user' },
   {
     method: 'POST',
     path: '/photos/analyze',
-    description: 'Validate an upload and emit EMF metrics',
     access: 'user',
     body: {
       fileName: 'karakoram-sunset.jpg',
@@ -48,12 +36,7 @@ const ENDPOINTS: EndpointDef[] = [
       title: 'Karakoram Sunset',
     },
   },
-  {
-    method: 'GET',
-    path: '/admin/audit',
-    description: 'Audit summary, restricted to the Admins group',
-    access: 'admin',
-  },
+  { method: 'GET', path: '/admin/audit', access: 'admin' },
 ];
 
 const ACCESS: Record<Access, { label: string; Icon: typeof Globe }> = {
@@ -79,12 +62,12 @@ const STATUS_TEXT: Record<number, string> = {
 };
 
 const GRAPHQL_OPS = [
-  { op: 'Photo.list', detail: 'Load the gallery' },
-  { op: 'Photo.create', detail: 'Save metadata after an upload' },
-  { op: 'Photo.update', detail: 'Update like counts' },
-  { op: 'Photo.delete', detail: 'Remove a photo record' },
-  { op: 'Comment.list', detail: 'Load comments for a photo' },
-  { op: 'Comment.create', detail: 'Post a comment' },
+  'Photo.list',
+  'Photo.create',
+  'Photo.update',
+  'Photo.delete',
+  'Comment.list',
+  'Comment.create',
 ];
 
 function statusTone(status: number): string {
@@ -115,7 +98,6 @@ export function ApiExplorerPanel({ session, onCallRest }: ApiExplorerPanelProps)
         <section className="panel" aria-labelledby="endpoints-title">
           <div className="panel-head">
             <h2 id="endpoints-title">REST endpoints</h2>
-            <span className="panel-note">API Gateway and Lambda</span>
           </div>
           <ul className="endpoint-list">
             {ENDPOINTS.map((endpoint) => {
@@ -138,7 +120,6 @@ export function ApiExplorerPanel({ session, onCallRest }: ApiExplorerPanelProps)
                       <Icon size={13} aria-hidden="true" />
                       {label}
                     </span>
-                    <span className="endpoint-desc">{endpoint.description}</span>
                   </button>
                 </li>
               );
@@ -148,8 +129,7 @@ export function ApiExplorerPanel({ session, onCallRest }: ApiExplorerPanelProps)
 
         <section className="panel" aria-labelledby="claims-title">
           <div className="panel-head">
-            <h2 id="claims-title">Your token claims</h2>
-            <span className="panel-note">Sent as the Authorization header</span>
+            <h2 id="claims-title">Token claims</h2>
           </div>
           <pre className="code">
             {JSON.stringify(
@@ -193,33 +173,21 @@ export function ApiExplorerPanel({ session, onCallRest }: ApiExplorerPanelProps)
               <pre className="code">{JSON.stringify(result.data, null, 2)}</pre>
             </>
           ) : (
-            <div className="panel-empty">
-              <strong>Choose an endpoint to send a request</strong>
-              <p>
-                <code>GET /admin/audit</code> returns 403 for the Users group and 200 for Admins,
-                which shows the role check in the Lambda.
-              </p>
-            </div>
+            <div className="panel-empty">Select an endpoint to send a request</div>
           )}
         </section>
 
         <section className="panel" aria-labelledby="graphql-title">
           <div className="panel-head">
             <h2 id="graphql-title">GraphQL operations</h2>
-            <span className="panel-note">AWS AppSync and DynamoDB</span>
           </div>
           <ul className="ops">
-            {GRAPHQL_OPS.map((item) => (
-              <li key={item.op}>
-                <code>{item.op}</code>
-                <span>{item.detail}</span>
+            {GRAPHQL_OPS.map((op) => (
+              <li key={op}>
+                <code>{op}</code>
               </li>
             ))}
           </ul>
-          <p className="panel-foot">
-            The gallery runs these with your Cognito user pool token. Like a photo or post a
-            comment, then check the event log under Monitoring.
-          </p>
         </section>
       </div>
     </div>

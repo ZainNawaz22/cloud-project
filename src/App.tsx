@@ -112,8 +112,8 @@ export function App() {
       if (res.nextStep === 'CONFIRM_SIGN_UP') {
         setAuthInfo(
           backend.mode === 'local'
-            ? 'Account created. Enter any 6-digit code, such as 123456, to confirm it.'
-            : 'We sent a verification code to your email.'
+            ? 'Enter any 6-digit code to confirm.'
+            : 'Verification code sent to your email.'
         );
         return true;
       }
@@ -131,7 +131,7 @@ export function App() {
     setLoading(true);
     try {
       await backend.confirmEmailSignUp(email, code);
-      setAuthInfo('Email confirmed and account added to the Users group. You can sign in now.');
+      setAuthInfo('Email confirmed. You can sign in now.');
       refreshLogs();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Confirmation failed.');
@@ -205,8 +205,6 @@ export function App() {
     return session.isAdmin || photo.uploaderEmail === session.email;
   };
 
-  const photoCountLabel = `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}`;
-
   return (
     <div className="app-shell">
       <Header
@@ -227,7 +225,6 @@ export function App() {
         </main>
       ) : !session ? (
         <AuthPanel
-          mode={backend.mode}
           loading={loading}
           error={authError}
           info={authInfo}
@@ -242,7 +239,6 @@ export function App() {
             <>
               <PageHeader
                 title="Gallery"
-                description={`${photoCountLabel} in the shared library, stored in Amazon S3.`}
                 actions={
                   <button
                     type="button"
@@ -273,7 +269,7 @@ export function App() {
                   <input
                     type="search"
                     className="input"
-                    placeholder="Search titles, tags and descriptions"
+                    placeholder="Search photos"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
@@ -283,7 +279,6 @@ export function App() {
               {photos.length === 0 ? (
                 <div className="empty">
                   <h2>No photos yet</h2>
-                  <p>Upload a photo and it will appear here for everyone who signs in.</p>
                   <button
                     type="button"
                     className="btn btn-primary"
@@ -294,8 +289,7 @@ export function App() {
                 </div>
               ) : filteredPhotos.length === 0 ? (
                 <div className="empty">
-                  <h2>No photos match these filters</h2>
-                  <p>Try another category or a different search term.</p>
+                  <h2>No matching photos</h2>
                   <button type="button" className="btn btn-secondary" onClick={clearFilters}>
                     Clear filters
                   </button>
@@ -317,10 +311,7 @@ export function App() {
 
           {activeTab === 'apis' && (
             <>
-              <PageHeader
-                title="API console"
-                description="Send requests to the REST API on Amazon API Gateway. Protected routes verify your Cognito ID token and check your group."
-              />
+              <PageHeader title="API console" />
               <ApiExplorerPanel
                 session={session}
                 onCallRest={async (method, path, body) => {
@@ -336,7 +327,6 @@ export function App() {
             <>
               <PageHeader
                 title="Monitoring"
-                description="The CloudWatch dashboard, alarms and structured log events from this session."
                 actions={
                   <button type="button" className="btn btn-secondary" onClick={refreshLogs}>
                     <RefreshCw size={15} aria-hidden="true" /> Refresh

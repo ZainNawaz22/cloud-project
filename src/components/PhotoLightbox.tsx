@@ -102,7 +102,7 @@ export function PhotoLightbox({
             <div className="viewer-actions">
               {confirmingDelete ? (
                 <>
-                  <span className="confirm-text">Delete this photo for everyone?</span>
+                  <span className="confirm-text">Delete this photo?</span>
                   <button
                     type="button"
                     className="btn btn-danger btn-sm"

@@ -153,7 +153,7 @@ export function UploadModal({ onClose, onUpload }: UploadModalProps) {
                   <span>
                     <strong>Choose an image</strong> or drag it here
                   </span>
-                  <span className="field-hint">JPEG, PNG, WebP or GIF, up to 10 MB</span>
+                  <span className="field-hint">JPEG, PNG, WebP, GIF &middot; max 10 MB</span>
                 </label>
               )}
             </div>
@@ -166,7 +166,7 @@ export function UploadModal({ onClose, onUpload }: UploadModalProps) {
                 className="input"
                 required
                 maxLength={80}
-                placeholder="Sunset over Ravi Bridge"
+                placeholder="Photo title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
@@ -200,7 +200,6 @@ export function UploadModal({ onClose, onUpload }: UploadModalProps) {
                 className="input"
                 rows={3}
                 maxLength={300}
-                placeholder="Where it was taken, or anything worth knowing"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
@@ -209,7 +208,7 @@ export function UploadModal({ onClose, onUpload }: UploadModalProps) {
             {submitting && (
               <div className="upload-progress" role="status">
                 <div className="upload-progress-label">
-                  <span>Uploading to S3</span>
+                  <span>Uploading</span>
                   <span>{progress}%</span>
                 </div>
                 <div className="progress">
@@ -227,10 +226,6 @@ export function UploadModal({ onClose, onUpload }: UploadModalProps) {
           </div>
 
           <div className="dialog-footer">
-            <p className="field-hint">
-              Checked by <code>POST /photos/analyze</code>, stored in S3, then indexed through
-              AppSync.
-            </p>
             <button
               type="button"
               className="btn btn-quiet"

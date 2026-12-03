@@ -196,7 +196,6 @@ function AccountMenu({ mode, session, onSignOut, onSwitchDemoGroup }: AccountMen
             >
               <ArrowLeftRight size={15} aria-hidden="true" />
               Switch to {nextGroup}
-              <small>Demo</small>
             </button>
           )}
 
